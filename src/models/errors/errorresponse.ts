@@ -3,6 +3,7 @@
  */
 
 import * as z from "zod/v3";
+import { lazySchema as lazySchema$ } from "../../lib/schemas.js";
 import * as models from "../index.js";
 import { YnabError } from "./ynaberror.js";
 
@@ -36,16 +37,20 @@ export const ErrorResponse$inboundSchema: z.ZodType<
   ErrorResponse,
   z.ZodTypeDef,
   unknown
-> = z.object({
-  error: models.ErrorDetail$inboundSchema,
-  request$: z.instanceof(Request),
-  response$: z.instanceof(Response),
-  body$: z.string(),
-})
-  .transform((v) => {
-    return new ErrorResponse(v, {
-      request: v.request$,
-      response: v.response$,
-      body: v.body$,
-    });
-  });
+> = /* @__PURE__ */ lazySchema$(() =>
+  z.object({
+    error: models.ErrorDetail$inboundSchema,
+    request$: z.instanceof(Request),
+    response$: z.instanceof(Response),
+    body$: z.string(),
+  })
+    .transform((v) => {
+      const { request$, response$, body$, ...data } = v;
+
+      return new ErrorResponse(data, {
+        request: request$,
+        response: response$,
+        body: body$,
+      });
+    })
+);
